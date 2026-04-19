@@ -40,14 +40,7 @@ function MapControls({ center }: { center: [number, number] }) {
     </div>
   );
 }
-function MapRecenter({ coords }: { coords: [number, number] }) {
-  const map = useMap();
-  React.useEffect(() => {
-    // Only auto-center initially or if user hasn't panned (simple version)
-    // For production navigation, usually we have a "Follow Mode" toggle
-  }, [coords, map]);
-  return null;
-}
+
 export function MapPage() {
   const lat = useNavigationStore((s) => s.currentLocation?.latitude);
   const lon = useNavigationStore((s) => s.currentLocation?.longitude);
@@ -86,13 +79,12 @@ export function MapPage() {
           center={center}
           radius={14}
           pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 0.15, weight: 1 }}
-        >
-          <CircleMarker 
-            center={center} 
-            radius={6} 
-            pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 1, weight: 2 }} 
-          />
-        </CircleMarker>
+        />
+        <CircleMarker
+          center={center}
+          radius={6}
+          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 1, weight: 2 }}
+        />
         {/* Saved Destinations */}
         {destinations.map((d) => (
           <Marker

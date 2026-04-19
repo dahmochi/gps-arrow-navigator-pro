@@ -25,7 +25,6 @@ export function useSensors() {
   }, []);
   useEffect(() => {
     if (!navigator.geolocation) {
-      console.warn('Geolocation not supported');
       return;
     }
     const watchId = navigator.geolocation.watchPosition(
@@ -75,7 +74,6 @@ export function useSensors() {
           return false;
         }
       } catch (error) {
-        console.error('Orientation Permission Error:', error);
         useNavigationStore.getState().setOrientationPermission('denied');
         return false;
       }
