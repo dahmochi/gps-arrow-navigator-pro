@@ -80,7 +80,8 @@ function runSetupCommands() {
     const commands = [
     "bun install react-leaflet leaflet @types/leaflet",
     "bun add zustand",
-    "bun install leaflet react-leaflet lucide-react framer-motion zustand"
+    "bun install leaflet react-leaflet lucide-react framer-motion zustand",
+    "bun add leaflet react-leaflet lucide-react framer-motion zustand"
 ];
     
     if (commands.length === 0) {
