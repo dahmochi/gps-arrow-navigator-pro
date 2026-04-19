@@ -1,130 +1,115 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useNavigationStore } from '@/store/useNavigationStore';
 import { Button } from '@/components/ui/button';
-import { Target, MapPin, Layers } from 'lucide-react';
-import { motion } from 'framer-motion';
-// Leaflet Icon Polyfill
+import { Target, MapPin } from 'lucide-react';
+// Fix Leaflet icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 const orangeIcon = new L.Icon({
   iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
   iconSize: [25, 41],
   iconAnchor: [12, 41],
   popupAnchor: [1, -34],
   shadowSize: [41, 41]
 });
-function MapControls({ center }: { center: [number, number] }) {
+function MapRecenter({ coords }: { coords: [number, number] }) {
   const map = useMap();
-  const handleRecenter = useCallback(() => {
-    map.flyTo(center, 18, { duration: 1.2, easeLinearity: 0.1 });
-  }, [map, center]);
-  return (
-    <div className="absolute bottom-8 right-6 flex flex-col gap-4 z-[1000]">
-      <motion.div whileTap={{ scale: 0.9 }}>
-        <Button
-          onClick={handleRecenter}
-          className="w-16 h-16 rounded-3xl bg-[#FF8C00] text-black shadow-[0_15px_30px_rgba(255,140,0,0.4)] hover:bg-[#FF8C00]/90 border-none group"
-        >
-          <Target className="w-8 h-8 group-hover:rotate-45 transition-transform" />
-        </Button>
-      </motion.div>
-    </div>
-  );
+  React.useEffect(() => {
+    map.setView(coords);
+  }, [coords, map]);
+  return null;
 }
 export function MapPage() {
   const lat = useNavigationStore((s) => s.currentLocation?.latitude);
   const lon = useNavigationStore((s) => s.currentLocation?.longitude);
   const destinations = useNavigationStore((s) => s.destinations);
   const activeId = useNavigationStore((s) => s.activeDestinationId);
-  const activeDest = useMemo(() => destinations.find(d => d.id === activeId), [destinations, activeId]);
+  const activeDest = useMemo(() => 
+    destinations.find(d => d.id === activeId),
+    [destinations, activeId]
+  );
   if (lat === undefined || lon === undefined) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
-        <motion.div 
-          animate={{ rotate: 360 }} 
-          transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-        >
-          <Layers className="w-16 h-16 text-[#FF8C00]/40" />
-        </motion.div>
-        <h2 className="text-xl font-black uppercase tracking-widest text-white/30 mt-6 italic">Awaiting Satellite...</h2>
+        <Target className="w-16 h-16 text-[#FF8C00] animate-pulse mb-4" />
+        <h2 className="text-xl font-bold uppercase tracking-widest">Awaiting Location...</h2>
       </div>
     );
   }
   const center: [number, number] = [lat, lon];
   const targetPos: [number, number] | null = activeDest ? [activeDest.latitude, activeDest.longitude] : null;
   return (
-    <div className="flex-1 relative flex flex-col h-full w-full bg-[#050505]">
+    <div className="flex-1 relative flex flex-col h-full w-full">
       <MapContainer
         center={center}
-        zoom={17}
+        zoom={16}
         scrollWheelZoom={true}
-        className="flex-1 w-full h-full z-0 grayscale invert brightness-[0.5] contrast-[1.1]"
+        className="flex-1 w-full h-full z-0"
         zoomControl={false}
       >
         <TileLayer
-          attribution='&copy; OSM'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          className="grayscale invert brightness-[0.6]" // Dark mode trick for OSM
         />
-        {/* Current User Marker (Glow Pulse) */}
-        <CircleMarker
-          center={center}
-          radius={14}
-          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 0.1, weight: 1, className: 'animate-pulse' }}
-        />
-        <CircleMarker
-          center={center}
-          radius={6}
-          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 1, weight: 2 }}
-        />
+        {/* Current Position */}
+        <CircleMarker 
+          center={center} 
+          radius={12} 
+          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 0.3 }}
+        >
+          <CircleMarker center={center} radius={5} pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 1 }} />
+        </CircleMarker>
+        {/* Saved Destinations */}
         {destinations.map((d) => (
-          <Marker key={d.id} position={[d.latitude, d.longitude]} icon={orangeIcon}>
-            <Popup className="dark-popup">
-              <div className="p-1 text-center bg-black/90 text-white rounded">
-                <p className="font-black text-[#FF8C00] uppercase tracking-tighter m-0 italic">{d.name}</p>
-                <p className="text-[10px] text-gray-400 font-mono mt-1">{d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}</p>
+          <Marker 
+            key={d.id} 
+            position={[d.latitude, d.longitude]} 
+            icon={orangeIcon}
+          >
+            <Popup className="bg-black text-white rounded-xl overflow-hidden">
+              <div className="p-2">
+                <p className="font-bold text-[#FF8C00]">{d.name}</p>
+                <p className="text-xs text-black/60 font-mono">{d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}</p>
               </div>
             </Popup>
           </Marker>
         ))}
+        {/* Active Route */}
         {targetPos && (
-          <Polyline
-            positions={[center, targetPos]}
-            pathOptions={{ 
-              color: '#FF8C00', 
-              weight: 3, 
-              dashArray: '8, 12', 
-              lineCap: 'round', 
-              opacity: 0.6 
-            }}
+          <Polyline 
+            positions={[center, targetPos]} 
+            pathOptions={{ color: '#FF8C00', weight: 4, dashArray: '10, 10' }} 
           />
         )}
-        <MapControls center={center} />
+        <MapRecenter coords={center} />
       </MapContainer>
-      {/* Persistent Status Overlay */}
-      <div className="absolute top-6 left-5 right-5 z-[1000] pointer-events-none">
-        <motion.div 
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="bg-black/80 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex items-center justify-between shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
+      {/* Floating Controls */}
+      <div className="absolute bottom-6 right-6 flex flex-col gap-4 z-10">
+        <Button 
+          onClick={() => {}} // Leaflet handles centering via MapRecenter component update
+          size="icon" 
+          className="w-14 h-14 rounded-full bg-[#FF8C00] text-black shadow-glow"
         >
-          <div className="flex-1 min-w-0">
-            <p className="text-[9px] font-black text-[#FF8C00] uppercase tracking-[0.3em] mb-1 italic">Tactical Guidance</p>
-            <h3 className="text-sm font-black text-white uppercase italic truncate">
-              {activeDest ? `Engaging: ${activeDest.name}` : 'Scanning Environment'}
-            </h3>
+          <Target className="w-6 h-6" />
+        </Button>
+      </div>
+      <div className="absolute top-6 left-6 right-6 z-10">
+        <div className="bg-black/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center justify-between shadow-2xl">
+          <div>
+            <p className="text-[10px] font-black text-[#FF8C00] uppercase tracking-widest">Active Map Mode</p>
+            <h3 className="text-sm font-bold text-white uppercase italic">{activeDest ? `Route to: ${activeDest.name}` : 'Scanning Territory'}</h3>
           </div>
-          <div className="bg-white/5 p-2.5 rounded-xl ml-4 pointer-events-auto cursor-pointer active:scale-95 transition-transform">
-            <MapPin className="text-[#FF8C00] w-5 h-5 drop-shadow-[0_0_8px_rgba(255,140,0,0.5)]" />
-          </div>
-        </motion.div>
+          <MapPin className="text-[#FF8C00] w-5 h-5" />
+        </div>
       </div>
     </div>
   );

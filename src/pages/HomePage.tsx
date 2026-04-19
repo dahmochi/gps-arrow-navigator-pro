@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigationStore } from '@/store/useNavigationStore';
-import { MapPin, LocateFixed, Locate } from 'lucide-react';
+import { MapPin, LocateFixed, Locate, ShieldAlert, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 export function HomePage() {
@@ -8,6 +8,7 @@ export function HomePage() {
   const longitude = useNavigationStore((s) => s.currentLocation?.longitude);
   const accuracy = useNavigationStore((s) => s.currentLocation?.accuracy);
   const hasFix = useNavigationStore((s) => s.currentLocation !== null);
+  const isPolicyBlocked = useNavigationStore((s) => s.isPolicyBlocked);
   const addDestination = useNavigationStore((s) => s.addDestination);
   const handleSaveLocation = () => {
     if (!hasFix || latitude === undefined || longitude === undefined) {
@@ -24,53 +25,72 @@ export function HomePage() {
     });
     toast.success("Location Saved!");
   };
+  if (isPolicyBlocked) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
+        <ShieldAlert className="w-16 h-16 text-[#FF8C00] mb-4" />
+        <h2 className="text-xl font-bold mb-2 uppercase">Browser Blocked GPS</h2>
+        <p className="text-muted-foreground text-sm leading-relaxed mb-6">
+          Your browser's permissions policy is blocking location access. Please enable location services in your browser settings and refresh.
+        </p>
+        <Button 
+          variant="outline" 
+          className="border-[#FF8C00] text-[#FF8C00]"
+          onClick={() => window.location.reload()}
+        >
+          REFRESH PAGE
+        </Button>
+      </div>
+    );
+  }
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="py-8 md:py-10 lg:py-12 flex flex-col items-center gap-8 animate-fade-in">
+    <div className="flex-1 flex flex-col items-center justify-center px-6 py-8 animate-fade-in bg-black">
+      <div className="w-full max-w-sm flex flex-col items-center gap-10">
+        {/* Status Indicator */}
         <div className="flex flex-col items-center gap-2">
           {hasFix ? (
-            <div className="flex items-center gap-2 text-[#00FF00] font-bold">
-              <LocateFixed className="w-6 h-6" />
-              <span>GPS FIX ACTIVE</span>
+            <div className="flex items-center gap-2 text-[#00FF00] font-black text-lg tracking-tight">
+              <LocateFixed className="w-5 h-5" />
+              <span>GPS HAS FIX!</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 text-destructive font-bold animate-pulse">
-              <Locate className="w-6 h-6" />
+            <div className="flex items-center gap-2 text-destructive font-black text-lg tracking-tight animate-pulse">
+              <Locate className="w-5 h-5" />
               <span>ACQUIRING GPS...</span>
             </div>
           )}
-          <p className="text-muted-foreground text-sm font-mono">
-            Accuracy: {accuracy !== undefined && accuracy !== null ? `${accuracy.toFixed(1)}m` : '--'}
+          <p className="text-muted-foreground text-xs font-mono">
+            Accuracy: {accuracy !== undefined && accuracy !== null ? `${Math.round(accuracy)} m` : '--'}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 w-full max-w-sm">
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-1 backdrop-blur-sm">
-            <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">Latitude</span>
-            <span className="text-3xl font-mono tabular-nums">
-              {latitude?.toFixed(6) ?? '0.000000'}
-            </span>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col gap-1 backdrop-blur-sm">
-            <span className="text-muted-foreground text-xs font-bold uppercase tracking-widest">Longitude</span>
-            <span className="text-3xl font-mono tabular-nums">
-              {longitude?.toFixed(6) ?? '0.000000'}
-            </span>
+        {/* Coordinates Display */}
+        <div className="w-full space-y-6">
+          <p className="text-muted-foreground text-[10px] font-black uppercase tracking-[0.2em] text-center">
+            Current location:
+          </p>
+          <div className="space-y-4">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center shadow-lg">
+              <span className="text-4xl md:text-5xl font-mono font-bold tracking-tighter tabular-nums text-white">
+                {latitude ? `${latitude.toFixed(6)}°` : '0.000000°'}
+              </span>
+            </div>
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6 text-center shadow-lg">
+              <span className="text-4xl md:text-5xl font-mono font-bold tracking-tighter tabular-nums text-white">
+                {longitude ? `${longitude.toFixed(6)}°` : '0.000000°'}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="w-full max-w-sm mt-4">
-          <Button
-            onClick={handleSaveLocation}
-            disabled={!hasFix}
-            className="w-full h-28 rounded-4xl text-2xl font-bold bg-gradient-to-br from-[#FF8C00] to-[#E55A1B] text-black hover:scale-105 active:scale-95 transition-all shadow-glow flex flex-col gap-1 disabled:opacity-50 border-none relative overflow-hidden group"
-          >
-            <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <MapPin className="w-8 h-8" />
-            <span dir="rtl">حفظ الموقع الحالي</span>
-          </Button>
-        </div>
-        <p className="text-muted-foreground text-xs text-center max-w-[250px] leading-relaxed">
-          For best results, ensure you have a clear view of the sky and high-accuracy mode enabled.
-        </p>
+        {/* Save Button */}
+        <Button
+          onClick={handleSaveLocation}
+          disabled={!hasFix}
+          className="w-full h-32 rounded-4xl text-2xl font-black bg-gradient-to-br from-[#FF8C00] to-[#E55A1B] text-black hover:scale-105 active:scale-95 transition-all shadow-[0_10px_30px_rgba(255,140,0,0.3)] flex flex-col items-center justify-center gap-2 border-none group relative overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+          <Save className="w-10 h-10 mb-1" />
+          <span dir="rtl" className="tracking-tight">حفظ الموقع الحالي</span>
+        </Button>
       </div>
     </div>
   );

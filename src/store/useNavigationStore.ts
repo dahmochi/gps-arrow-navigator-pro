@@ -22,13 +22,15 @@ interface NavigationState {
   destinations: Destination[];
   activeDestinationId: string | null;
   orientationPermission: PermissionState;
+  isPolicyBlocked: boolean;
   // Actions
-  updateLocation: (loc: Location) => void;
+  updateLocation: (loc: Location | null) => void;
   updateHeading: (heading: number | null) => void;
   addDestination: (dest: Omit<Destination, 'id'>) => void;
   deleteDestination: (id: string) => void;
   setActiveDestination: (id: string | null) => void;
   setOrientationPermission: (permission: PermissionState) => void;
+  setPolicyBlocked: (blocked: boolean) => void;
 }
 export const useNavigationStore = create<NavigationState>()(
   persist(
@@ -38,13 +40,15 @@ export const useNavigationStore = create<NavigationState>()(
       destinations: [],
       activeDestinationId: null,
       orientationPermission: 'prompt',
+      isPolicyBlocked: false,
       updateLocation: (currentLocation) => set({ currentLocation }),
       updateHeading: (deviceHeading) => set({ deviceHeading }),
       addDestination: (dest) => set((state) => {
-        const newDest = { ...dest, id: crypto.randomUUID() };
+        const id = crypto.randomUUID();
+        const newDest = { ...dest, id };
         return {
           destinations: [newDest, ...state.destinations],
-          activeDestinationId: newDest.id
+          activeDestinationId: id
         };
       }),
       deleteDestination: (id) => set((state) => ({
@@ -53,12 +57,13 @@ export const useNavigationStore = create<NavigationState>()(
       })),
       setActiveDestination: (activeDestinationId) => set({ activeDestinationId }),
       setOrientationPermission: (orientationPermission) => set({ orientationPermission }),
+      setPolicyBlocked: (isPolicyBlocked) => set({ isPolicyBlocked }),
     }),
     {
-      name: 'gps-navigator-storage-v2',
-      partialize: (state) => ({ 
-        destinations: state.destinations, 
-        orientationPermission: state.orientationPermission 
+      name: 'gps-navigator-storage-v3',
+      partialize: (state) => ({
+        destinations: state.destinations,
+        orientationPermission: state.orientationPermission
       }),
     }
   )

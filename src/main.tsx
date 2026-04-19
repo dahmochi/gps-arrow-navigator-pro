@@ -17,6 +17,7 @@ import { TopTabbedLayout } from '@/components/layout/TopTabbedLayout'
 import { HomePage } from '@/pages/HomePage'
 import { DestinationsPage } from '@/pages/DestinationsPage'
 import { NavigationPage } from '@/pages/NavigationPage'
+import { MapPage } from '@/pages/MapPage'
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "/destinations", element: <DestinationsPage /> },
       { path: "/navigation", element: <NavigationPage /> },
+      { path: "/map", element: <MapPage /> },
     ],
   },
 ]);

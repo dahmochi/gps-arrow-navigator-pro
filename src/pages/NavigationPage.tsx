@@ -21,126 +21,113 @@ export function NavigationPage() {
     destinations.find(d => d.id === activeDestinationId),
     [destinations, activeDestinationId]
   );
-  const { distance, arrowRotation, isAligned } = useMemo(() => {
+  const { distance, arrowRotation, isAligned, cardinalDir } = useMemo(() => {
+    const defaultData = { distance: 0, arrowRotation: 0, isAligned: false, cardinalDir: 'N' };
+    // Cardinal Direction calculation
+    const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const dirIndex = Math.round((deviceHeading ?? 0) / 45) % 8;
+    const dir = headings[dirIndex] || 'N';
     if (curLat === undefined || curLon === undefined || !activeDestination) {
-      return { distance: 0, bearing: 0, arrowRotation: 0, isAligned: false };
+      return { ...defaultData, cardinalDir: dir };
     }
-    const dist = calculateDistance(
-      curLat,
-      curLon,
-      activeDestination.latitude,
-      activeDestination.longitude
-    );
-    const brng = calculateBearing(
-      curLat,
-      curLon,
-      activeDestination.latitude,
-      activeDestination.longitude
-    );
-    const rotation = brng - (deviceHeading ?? 0);
-    const normalizedRotation = (rotation + 360) % 360;
-    const isAligned = Math.abs(normalizedRotation) < 10 || Math.abs(normalizedRotation - 360) < 10;
+    const dist = calculateDistance(curLat, curLon, activeDestination.latitude, activeDestination.longitude);
+    const brng = calculateBearing(curLat, curLon, activeDestination.latitude, activeDestination.longitude);
+    const rotation = (brng - (deviceHeading ?? 0) + 360) % 360;
+    const isAligned = Math.abs(rotation) < 15 || Math.abs(rotation - 360) < 15;
     return {
       distance: dist,
-      bearing: brng,
-      arrowRotation: normalizedRotation,
-      isAligned
+      arrowRotation: rotation,
+      isAligned,
+      cardinalDir: dir
     };
   }, [curLat, curLon, activeDestination, deviceHeading]);
   if (!activeDestination) {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-black animate-fade-in">
-        <div className="space-y-6 max-w-md">
-          <div className="w-24 h-24 mx-auto rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-            <Compass className="w-12 h-12 text-muted-foreground" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold">No Target Selected</h2>
-            <p className="text-muted-foreground text-sm">
-              Select a saved destination to begin navigation.
-            </p>
-          </div>
-          <Button asChild className="bg-[#FF8C00] text-black font-bold hover:bg-[#FF8C00]/90">
-            <Link to="/destinations">Go to Destinations</Link>
-          </Button>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
+        <Compass className="w-20 h-20 text-muted-foreground mb-6" />
+        <h2 className="text-2xl font-black mb-2 uppercase">No Target Set</h2>
+        <p className="text-muted-foreground text-sm mb-8">Select a destination from the list to begin navigation.</p>
+        <Button asChild className="bg-[#FF8C00] text-black font-black hover:bg-[#FF8C00]/90 px-8 h-12 rounded-xl">
+          <Link to="/destinations">GO TO LIST</Link>
+        </Button>
       </div>
     );
   }
   if (permission === 'prompt') {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-black animate-fade-in">
-        <div className="space-y-8 max-w-md">
-          <div className="space-y-4">
-            <Compass className="w-20 h-20 text-[#FF8C00] mx-auto animate-pulse" />
-            <h2 className="text-3xl font-bold">Compass Calibration</h2>
-            <p className="text-muted-foreground leading-relaxed">
-              We need access to your device sensors to show the navigation arrow accurately.
-            </p>
-          </div>
-          <Button
-            onClick={requestOrientationPermission}
-            className="w-full h-16 text-lg font-bold bg-[#FF8C00] text-black hover:scale-105 active:scale-95 transition-all"
-          >
-            Calibrate Compass
-          </Button>
-        </div>
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
+        <Compass className="w-24 h-24 text-[#FF8C00] mb-8 animate-pulse" />
+        <h2 className="text-3xl font-black mb-4 uppercase italic tracking-tighter">Compass Sync</h2>
+        <p className="text-muted-foreground mb-10 text-sm max-w-[240px]">Syncing your device motion sensors for accurate direction tracking.</p>
+        <Button onClick={requestOrientationPermission} className="w-full max-w-xs h-16 text-lg font-black bg-[#FF8C00] text-black rounded-2xl shadow-glow">
+          START SYNC
+        </Button>
       </div>
     );
   }
   if (permission === 'denied') {
     return (
-      <div className="h-full flex flex-col items-center justify-center p-8 text-center bg-black animate-fade-in">
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
         <ShieldAlert className="w-16 h-16 text-destructive mb-4" />
-        <h2 className="text-xl font-bold mb-2">Sensor Access Denied</h2>
-        <p className="text-muted-foreground text-sm mb-6">
-          Motion sensors are required for this app to function.
-        </p>
-        <Button variant="outline" onClick={() => window.location.reload()}>Retry</Button>
+        <h2 className="text-xl font-bold mb-4 uppercase">Sensor Access Denied</h2>
+        <Button variant="outline" className="border-white/10" onClick={() => window.location.reload()}>RETRY</Button>
       </div>
     );
   }
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
-      <div className="py-8 md:py-10 lg:py-12 flex flex-col items-center justify-between h-full min-h-[500px]">
-        <div className="w-full text-center space-y-1">
-          <p className="text-[#FF8C00] text-xs font-bold uppercase tracking-widest">Navigating To</p>
-          <h1 className="text-3xl font-bold truncate px-4">{activeDestination.name}</h1>
-          <div className="flex items-center justify-center gap-2">
-            <div className={cn("w-2 h-2 rounded-full", hasGPS ? "bg-green-500" : "bg-red-500 animate-pulse")} />
-            <span className="text-2xs text-muted-foreground uppercase font-mono tracking-tighter">
-              {hasGPS ? "GPS Active" : "Searching GPS..."}
+    <div className="flex-1 flex flex-col bg-black px-6 py-6 animate-fade-in relative">
+      {/* Top Header Section */}
+      <div className="flex items-start justify-between w-full mb-4">
+        <div className="flex-1 min-w-0 pr-4">
+          <p className="text-[#FF8C00] text-[10px] font-black uppercase tracking-widest mb-1 opacity-80">Destination</p>
+          <h2 className="text-2xl font-black truncate text-white uppercase italic tracking-tighter">
+            {activeDestination.name}
+          </h2>
+        </div>
+        <div className="text-right flex flex-col items-end">
+          <p className="text-[#FF8C00] text-[10px] font-black uppercase tracking-widest mb-1 opacity-80">Distance</p>
+          <div className="flex items-baseline gap-1">
+            <span className="text-2xl font-mono font-black text-white tabular-nums">
+              {distance >= 1000 ? (distance / 1000).toFixed(3) : Math.round(distance)}
             </span>
+            <span className="text-xs font-bold text-muted-foreground uppercase">{distance >= 1000 ? 'km' : 'm'}</span>
           </div>
         </div>
-        <div className="flex-1 flex items-center justify-center w-full">
-          <NavigationArrow
-            rotation={arrowRotation}
-            isAligned={isAligned}
-          />
-        </div>
-        <div className="w-full grid grid-cols-2 gap-4 pb-8">
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col items-center justify-center backdrop-blur-sm">
-            <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-1">Distance</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-mono font-bold tabular-nums">
-                {distance >= 1000 ? (distance / 1000).toFixed(2) : Math.round(distance)}
-              </span>
-              <span className="text-sm font-bold text-muted-foreground">
-                {distance >= 1000 ? 'km' : 'm'}
-              </span>
-            </div>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col items-center justify-center backdrop-blur-sm">
-            <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest mb-1">Speed</span>
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-mono font-bold tabular-nums">
-                {curSpeed !== undefined && curSpeed !== null ? (curSpeed * 3.6).toFixed(1) : '0.0'}
-              </span>
-              <span className="text-sm font-bold text-muted-foreground">km/h</span>
-            </div>
+      </div>
+      {/* Center Arrow Section */}
+      <div className="flex-1 flex items-center justify-center w-full py-4 relative">
+        <NavigationArrow 
+          rotation={arrowRotation} 
+          isAligned={isAligned}
+        />
+      </div>
+      {/* Bottom Metrics Section */}
+      <div className="grid grid-cols-2 gap-4 pb-4">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4 backdrop-blur-xl shadow-2xl flex flex-col">
+          <span className="text-[#FF8C00] text-[10px] font-black uppercase tracking-widest mb-2">Speed</span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-3xl font-mono font-bold text-white tabular-nums">
+              {curSpeed !== null && curSpeed !== undefined 
+                ? (curSpeed < 1.38 ? '<5' : (curSpeed * 3.6).toFixed(1)) 
+                : '0.0'}
+            </span>
+            <span className="text-xs font-bold text-muted-foreground uppercase">km/h</span>
           </div>
         </div>
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-4 backdrop-blur-xl shadow-2xl flex flex-col">
+          <span className="text-[#FF8C00] text-[10px] font-black uppercase tracking-widest mb-2">Direction</span>
+          <div className="flex items-center gap-2">
+            <span className="text-3xl font-mono font-bold text-white uppercase">{cardinalDir}</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase">{Math.round(deviceHeading ?? 0)}°</span>
+          </div>
+        </div>
+      </div>
+      {/* GPS Integrity Indicator */}
+      <div className="flex items-center justify-center gap-2 opacity-60">
+        <div className={cn("w-1.5 h-1.5 rounded-full", hasGPS ? "bg-green-500 shadow-[0_0_8px_#22c55e]" : "bg-red-500 animate-pulse")} />
+        <span className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground">
+          {hasGPS ? "GPS Uplink Stable" : "Lost GPS signal"}
+        </span>
       </div>
     </div>
   );

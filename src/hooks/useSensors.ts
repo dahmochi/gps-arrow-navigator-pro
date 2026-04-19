@@ -4,21 +4,26 @@ export function useSensors() {
   const updateLocation = useNavigationStore((s) => s.updateLocation);
   const updateHeading = useNavigationStore((s) => s.updateHeading);
   const setPermission = useNavigationStore((s) => s.setOrientationPermission);
-  // Use refs to avoid re-running the main effect when actions change
+  const setPolicyBlocked = useNavigationStore((s) => s.setPolicyBlocked);
   const updateLocationRef = useRef(updateLocation);
   const updateHeadingRef = useRef(updateHeading);
+  const setPolicyBlockedRef = useRef(setPolicyBlocked);
   useEffect(() => {
     updateLocationRef.current = updateLocation;
     updateHeadingRef.current = updateHeading;
-  }, [updateLocation, updateHeading]);
+    setPolicyBlockedRef.current = setPolicyBlocked;
+  }, [updateLocation, updateHeading, setPolicyBlocked]);
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
-    let heading = (e as any).webkitCompassHeading;
-    if (heading === undefined || heading === null) {
-      if (e.alpha !== null) {
-        heading = (360 - e.alpha) % 360;
-      }
+    let heading: number | null = null;
+    // iOS detection
+    if ((e as any).webkitCompassHeading !== undefined) {
+      heading = (e as any).webkitCompassHeading;
+    } 
+    // Android / Absolute fallback
+    else if (e.alpha !== null) {
+      heading = (360 - e.alpha) % 360;
     }
-    if (heading !== undefined && heading !== null) {
+    if (heading !== null) {
       updateHeadingRef.current(heading);
     }
   }, []);
@@ -29,6 +34,7 @@ export function useSensors() {
     }
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
+        setPolicyBlockedRef.current(false);
         updateLocationRef.current({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
@@ -39,15 +45,13 @@ export function useSensors() {
         });
       },
       (err) => {
-        const errors = {
-          1: 'PERMISSION_DENIED',
-          2: 'POSITION_UNAVAILABLE',
-          3: 'TIMEOUT',
-        };
-        const msg = errors[err.code as keyof typeof errors] || 'UNKNOWN_ERROR';
-        console.error(`GPS Error: ${msg} (${err.message})`);
+        const msg = err.message.toLowerCase();
+        if (msg.includes('permissions policy') || msg.includes('disabled in this document')) {
+          setPolicyBlockedRef.current(true);
+        }
+        console.error(`GPS Error: ${err.code} (${err.message})`);
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
     );
     window.addEventListener('deviceorientation', handleOrientation, true);
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);
