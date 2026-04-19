@@ -78,7 +78,8 @@ function updateWranglerJsonc() {
 
 function runSetupCommands() {
     const commands = [
-    "bun install react-leaflet leaflet @types/leaflet"
+    "bun install react-leaflet leaflet @types/leaflet",
+    "bun add zustand"
 ];
     
     if (commands.length === 0) {
