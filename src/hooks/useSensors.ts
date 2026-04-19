@@ -1,19 +1,8 @@
 import { useEffect, useCallback, useRef } from 'react';
 import { useNavigationStore } from '@/store/useNavigationStore';
 export function useSensors() {
-  const updateLocation = useNavigationStore((s) => s.updateLocation);
-  const updateHeading = useNavigationStore((s) => s.updateHeading);
-  const setPermission = useNavigationStore((s) => s.setOrientationPermission);
-  const setPolicyBlocked = useNavigationStore((s) => s.setPolicyBlocked);
-  const updateLocationRef = useRef(updateLocation);
-  const updateHeadingRef = useRef(updateHeading);
-  const setPolicyBlockedRef = useRef(setPolicyBlocked);
   const lastHeadingTime = useRef(0);
-  useEffect(() => {
-    updateLocationRef.current = updateLocation;
-    updateHeadingRef.current = updateHeading;
-    setPolicyBlockedRef.current = setPolicyBlocked;
-  }, [updateLocation, updateHeading, setPolicyBlocked]);
+
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
     const now = Date.now();
     // Throttle orientation updates to ~30Hz to save battery and prevent render jitter
@@ -30,7 +19,7 @@ export function useSensors() {
       heading = (360 - e.alpha) % 360;
     }
     if (heading !== null) {
-      updateHeadingRef.current(heading);
+      useNavigationStore.getState().updateHeading(heading);
       lastHeadingTime.current = now;
     }
   }, []);
@@ -41,8 +30,8 @@ export function useSensors() {
     }
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
-        setPolicyBlockedRef.current(false);
-        updateLocationRef.current({
+        useNavigationStore.getState().setPolicyBlocked(false);
+        useNavigationStore.getState().updateLocation({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy,
@@ -54,7 +43,8 @@ export function useSensors() {
       (err) => {
         const msg = err.message.toLowerCase();
         if (msg.includes('permissions policy') || msg.includes('disabled in this document')) {
-          setPolicyBlockedRef.current(true);
+          useNavigationStore.getState().setPolicyBlocked(true);
+          return;
         }
         console.error(`GPS Error: ${err.code} (${err.message})`);
       },
@@ -78,19 +68,19 @@ export function useSensors() {
       try {
         const response = await DeviceOrientationEventAny.requestPermission();
         if (response === 'granted') {
-          setPermission('granted');
+          useNavigationStore.getState().setOrientationPermission('granted');
           return true;
         } else {
-          setPermission('denied');
+          useNavigationStore.getState().setOrientationPermission('denied');
           return false;
         }
       } catch (error) {
         console.error('Orientation Permission Error:', error);
-        setPermission('denied');
+        useNavigationStore.getState().setOrientationPermission('denied');
         return false;
       }
     } else {
-      setPermission('granted');
+      useNavigationStore.getState().setOrientationPermission('granted');
       return true;
     }
   };

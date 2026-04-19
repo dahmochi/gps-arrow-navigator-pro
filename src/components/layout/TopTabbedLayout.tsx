@@ -3,9 +3,11 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Home, List, Navigation, Map as MapIcon, MoreVertical, Compass } from 'lucide-react';
 import { useSensors } from '@/hooks/useSensors';
+import { useNavigationStore } from '@/store/useNavigationStore';
 import { motion, AnimatePresence } from 'framer-motion';
 export function TopTabbedLayout() {
   useSensors();
+  const isPolicyBlocked = useNavigationStore((s) => s.isPolicyBlocked);
   const location = useLocation();
   const tabs = [
     { name: 'HOME', path: '/', icon: Home },
@@ -61,6 +63,11 @@ export function TopTabbedLayout() {
       </nav>
       {/* Main Viewport with Transitions */}
       <main className="flex-1 overflow-hidden relative flex flex-col bg-black">
+        {isPolicyBlocked && (
+          <div className="p-2 bg-[#FF8C00]/90 backdrop-blur-sm text-black text-xs font-bold text-center border-b border-white/20 z-10">
+            GPS disabled by site permissions policy (sandbox limitation). Enable location on real device/deployed app.
+          </div>
+        )}
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}
