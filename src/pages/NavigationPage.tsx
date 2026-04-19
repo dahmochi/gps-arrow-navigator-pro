@@ -5,12 +5,13 @@ import { useSensors } from '@/hooks/useSensors';
 import { calculateBearing, calculateDistance } from '@/lib/geoUtils';
 import { NavigationArrow } from '@/components/NavigationArrow';
 import { Button } from '@/components/ui/button';
-import { Compass, MapPin, Radio, Activity } from 'lucide-react';
+import { Compass, Radio, Activity } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 export function NavigationPage() {
   const { requestOrientationPermission } = useSensors();
+  // Zustand store pattern: one primitive per call
   const curLat = useNavigationStore((s) => s.currentLocation?.latitude);
   const curLon = useNavigationStore((s) => s.currentLocation?.longitude);
   const curSpeed = useNavigationStore((s) => s.currentLocation?.speed);
@@ -66,7 +67,6 @@ export function NavigationPage() {
   return (
     <div className="h-full w-full flex flex-col bg-black overflow-hidden select-none">
       <div className="flex-1 flex flex-col px-6 py-6 overflow-y-auto scrollbar-hide">
-        {/* Target Header */}
         <div className="flex items-center justify-between w-full mb-8 bg-white/[0.03] border border-white/10 rounded-2xl p-5 backdrop-blur-md">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1.5 opacity-60">
@@ -87,27 +87,29 @@ export function NavigationPage() {
             </div>
           </div>
         </div>
-        {/* Massive Center Arrow */}
         <div className="flex-1 flex flex-col items-center justify-center relative min-h-[360px]">
-          <AnimatePresence>
-            <motion.div
-              key={navData.isAligned ? 'aligned' : 'searching'}
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-              className={cn(
-                "absolute top-2 px-4 py-1 rounded-full font-mono text-[10px] font-black tracking-[0.2em] transition-colors",
-                navData.isAligned ? "text-black bg-[#FF8C00] shadow-glow" : "text-white/20 bg-white/5"
-              )}
-            >
-              {navData.isAligned ? "TARGET ACQUIRED" : `${Math.abs(Math.round(navData.headingDiff))}° OFF`}
-            </motion.div>
-          </AnimatePresence>
-          <NavigationArrow 
-            rotation={navData.rotation} 
-            isAligned={navData.isAligned} 
+          <div className="absolute top-2 z-10 w-full flex justify-center">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={navData.isAligned ? 'aligned' : 'searching'}
+                initial={{ opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 5 }}
+                className={cn(
+                  "px-4 py-1 rounded-full font-mono text-[10px] font-black tracking-[0.2em] transition-colors shadow-lg",
+                  navData.isAligned ? "text-black bg-[#FF8C00] shadow-[0_0_15px_rgba(255,140,0,0.6)]" : "text-white/40 bg-white/5 border border-white/10"
+                )}
+              >
+                {navData.isAligned ? "TARGET ACQUIRED" : `${Math.abs(Math.round(navData.headingDiff))}° OFF`}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <NavigationArrow
+            rotation={navData.rotation}
+            isAligned={navData.isAligned}
             className="scale-110"
           />
         </div>
-        {/* Telemetry Footer Grid */}
         <div className="grid grid-cols-2 gap-4 mt-auto pt-6 pb-4">
           <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-5 backdrop-blur-xl shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 left-0 w-1 h-full bg-[#FF8C00]/20" />
@@ -128,7 +130,6 @@ export function NavigationPage() {
             </div>
           </div>
         </div>
-        {/* Integrity Status */}
         <div className="flex items-center justify-center gap-6 opacity-30 py-4">
           <div className="flex items-center gap-2">
             <div className={cn("w-2 h-2 rounded-full", hasGPS ? "bg-[#00FF00] shadow-[0_0_8px_#00FF00]" : "bg-red-500 animate-pulse")} />
