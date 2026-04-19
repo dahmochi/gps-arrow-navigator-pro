@@ -4,8 +4,9 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useNavigationStore } from '@/store/useNavigationStore';
 import { Button } from '@/components/ui/button';
-import { Target, MapPin } from 'lucide-react';
-// Fix Leaflet icons
+import { Target, MapPin, Layers } from 'lucide-react';
+import { motion } from 'framer-motion';
+// Leaflet Polyfill
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
@@ -23,111 +24,92 @@ const orangeIcon = new L.Icon({
 function MapControls({ center }: { center: [number, number] }) {
   const map = useMap();
   const handleRecenter = useCallback(() => {
-    map.flyTo(center, map.getZoom(), {
-      duration: 1.5,
-      easeLinearity: 0.25
-    });
+    map.flyTo(center, 18, { duration: 1.2, easeLinearity: 0.1 });
   }, [map, center]);
   return (
-    <div className="absolute bottom-6 right-6 flex flex-col gap-4 z-[1000]">
-      <Button
-        onClick={handleRecenter}
-        size="icon"
-        className="w-14 h-14 rounded-full bg-[#FF8C00] text-black shadow-[0_0_20px_rgba(255,140,0,0.4)] hover:bg-[#FF8C00]/90 active:scale-90 transition-all border-none"
-      >
-        <Target className="w-6 h-6" />
-      </Button>
+    <div className="absolute bottom-8 right-6 flex flex-col gap-4 z-[1000]">
+      <motion.div whileTap={{ scale: 0.9 }}>
+        <Button
+          onClick={handleRecenter}
+          className="w-16 h-16 rounded-3xl bg-[#FF8C00] text-black shadow-[0_15px_30px_rgba(255,140,0,0.4)] hover:bg-[#FF8C00]/90 border-none group"
+        >
+          <Target className="w-8 h-8 group-hover:rotate-45 transition-transform" />
+        </Button>
+      </motion.div>
     </div>
   );
 }
-
 export function MapPage() {
   const lat = useNavigationStore((s) => s.currentLocation?.latitude);
   const lon = useNavigationStore((s) => s.currentLocation?.longitude);
   const destinations = useNavigationStore((s) => s.destinations);
   const activeId = useNavigationStore((s) => s.activeDestinationId);
-  const activeDest = useMemo(() =>
-    destinations.find(d => d.id === activeId),
-    [destinations, activeId]
-  );
+  const activeDest = useMemo(() => destinations.find(d => d.id === activeId), [destinations, activeId]);
   if (lat === undefined || lon === undefined) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-black">
-        <Target className="w-16 h-16 text-[#FF8C00] animate-pulse mb-4" />
-        <h2 className="text-xl font-bold uppercase tracking-widest text-white/50">Awaiting Precise Fix...</h2>
+        <motion.div animate={{ rotate: 360 }} transition={{ duration: 4, repeat: Infinity, ease: "linear" }}>
+          <Layers className="w-16 h-16 text-[#FF8C00]/40" />
+        </motion.div>
+        <h2 className="text-xl font-black uppercase tracking-widest text-white/30 mt-6 italic">Awaiting Satellite...</h2>
       </div>
     );
   }
   const center: [number, number] = [lat, lon];
   const targetPos: [number, number] | null = activeDest ? [activeDest.latitude, activeDest.longitude] : null;
   return (
-    <div className="flex-1 relative flex flex-col h-full w-full">
+    <div className="flex-1 relative flex flex-col h-full w-full bg-[#0a0a0a]">
       <MapContainer
         center={center}
         zoom={17}
         scrollWheelZoom={true}
-        className="flex-1 w-full h-full z-0"
+        className="flex-1 w-full h-full z-0 grayscale invert brightness-[0.4] contrast-[1.2]"
         zoomControl={false}
       >
         <TileLayer
-          attribution='&copy; OpenStreetMap'
+          attribution='&copy; OSM'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          className="grayscale invert brightness-[0.4] contrast-[1.2]"
         />
-        {/* Current Position Marker */}
+        {/* Current User Marker (Pulsing Green) */}
         <CircleMarker
           center={center}
-          radius={14}
-          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 0.15, weight: 1 }}
+          radius={12}
+          pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 0.1, weight: 1, className: 'animate-pulse' }}
         />
         <CircleMarker
           center={center}
-          radius={6}
+          radius={5}
           pathOptions={{ color: '#00FF00', fillColor: '#00FF00', fillOpacity: 1, weight: 2 }}
         />
-        {/* Saved Destinations */}
         {destinations.map((d) => (
-          <Marker
-            key={d.id}
-            position={[d.latitude, d.longitude]}
-            icon={orangeIcon}
-          >
-            <Popup className="custom-popup">
-              <div className="p-1">
-                <p className="font-bold text-[#E55A1B] m-0">{d.name}</p>
-                <p className="text-[10px] text-gray-500 font-mono m-0">
-                  {d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}
-                </p>
+          <Marker key={d.id} position={[d.latitude, d.longitude]} icon={orangeIcon}>
+            <Popup className="dark-popup">
+              <div className="p-1 text-center">
+                <p className="font-black text-[#E55A1B] uppercase tracking-tighter m-0 italic">{d.name}</p>
+                <p className="text-[10px] text-gray-400 font-mono mt-1">{d.latitude.toFixed(5)}, {d.longitude.toFixed(5)}</p>
               </div>
             </Popup>
           </Marker>
         ))}
-        {/* Active Route Line */}
         {targetPos && (
           <Polyline
             positions={[center, targetPos]}
-            pathOptions={{ 
-              color: '#FF8C00', 
-              weight: 4, 
-              dashArray: '8, 12',
-              lineCap: 'round',
-              opacity: 0.8
-            }}
+            pathOptions={{ color: '#FF8C00', weight: 4, dashArray: '10, 15', lineCap: 'round', opacity: 0.7 }}
           />
         )}
         <MapControls center={center} />
       </MapContainer>
-      {/* Floating Status UI */}
-      <div className="absolute top-6 left-6 right-6 z-[1000] pointer-events-none">
-        <div className="bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex items-center justify-between shadow-2xl">
-          <div>
-            <p className="text-[10px] font-black text-[#FF8C00] uppercase tracking-widest mb-0.5">Map Engine v1.0</p>
-            <h3 className="text-sm font-bold text-white uppercase italic tracking-tight">
-              {activeDest ? `Target: ${activeDest.name}` : 'Scanning Territory'}
+      {/* Persistent Status Overlay */}
+      <div className="absolute top-6 left-5 right-5 z-[1000] pointer-events-none">
+        <div className="bg-black/60 backdrop-blur-2xl border border-white/10 rounded-2xl p-4 flex items-center justify-between shadow-2xl">
+          <div className="flex-1 min-w-0">
+            <p className="text-[9px] font-black text-[#FF8C00] uppercase tracking-[0.3em] mb-1 italic">Tactical View</p>
+            <h3 className="text-sm font-black text-white uppercase italic truncate">
+              {activeDest ? `Engaging: ${activeDest.name}` : 'Scanning Environment'}
             </h3>
           </div>
-          <div className="bg-white/5 p-2 rounded-full">
-            <MapPin className="text-[#FF8C00] w-5 h-5" />
+          <div className="bg-white/5 p-2.5 rounded-xl ml-4">
+            <MapPin className="text-[#FF8C00] w-5 h-5 drop-shadow-glow" />
           </div>
         </div>
       </div>

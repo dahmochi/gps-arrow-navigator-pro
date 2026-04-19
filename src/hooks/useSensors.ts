@@ -2,35 +2,39 @@ import { useEffect, useCallback, useRef } from 'react';
 import { useNavigationStore } from '@/store/useNavigationStore';
 export function useSensors() {
   const lastHeadingTime = useRef(0);
-
+  const lastLocationTime = useRef(0);
+  const watchIdRef = useRef<number | null>(null);
+  const updateHeading = useNavigationStore((s) => s.updateHeading);
+  const updateLocation = useNavigationStore((s) => s.updateLocation);
+  const setPolicyBlocked = useNavigationStore((s) => s.setPolicyBlocked);
+  const setOrientationPermission = useNavigationStore((s) => s.setOrientationPermission);
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
     const now = Date.now();
-    // Throttle orientation updates to ~30Hz to save battery and prevent render jitter
+    // Strictly maintain 30Hz (approx 33ms) to save CPU/Battery
     if (now - lastHeadingTime.current < 33) return;
     let heading: number | null = null;
-    // Check for iOS Compass Heading first
     if ((e as any).webkitCompassHeading !== undefined) {
       heading = (e as any).webkitCompassHeading;
     } else if ((e as any).absolute === true && e.alpha !== null) {
-      // Use absolute alpha on Android if available
       heading = (360 - e.alpha) % 360;
     } else if (e.alpha !== null) {
-      // Fallback to relative alpha (calibration might be needed)
       heading = (360 - e.alpha) % 360;
     }
     if (heading !== null) {
-      useNavigationStore.getState().updateHeading(heading);
+      updateHeading(heading);
       lastHeadingTime.current = now;
     }
-  }, []);
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      return;
+  }, [updateHeading]);
+  const startTracking = useCallback(() => {
+    if (!navigator.geolocation) return;
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
     }
-    const watchId = navigator.geolocation.watchPosition(
+    watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
-        useNavigationStore.getState().setPolicyBlocked(false);
-        useNavigationStore.getState().updateLocation({
+        setPolicyBlocked(false);
+        lastLocationTime.current = Date.now();
+        updateLocation({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
           accuracy: pos.coords.accuracy,
@@ -42,43 +46,52 @@ export function useSensors() {
       (err) => {
         const msg = err.message.toLowerCase();
         if (msg.includes('permissions policy') || msg.includes('disabled in this document')) {
-          useNavigationStore.getState().setPolicyBlocked(true);
-          return;
+          setPolicyBlocked(true);
         }
-        console.error(`GPS Error: ${err.code} (${err.message})`);
+        if (err.code === 3) { // Timeout
+          console.warn("GPS Signal Timeout - attempting recovery...");
+          updateLocation(null); 
+        }
       },
       {
         enableHighAccuracy: true,
-        maximumAge: 1000, 
+        maximumAge: 0,
         timeout: 10000
       }
     );
+  }, [updateLocation, setPolicyBlocked]);
+  useEffect(() => {
+    startTracking();
+    // Heartbeat check: restart watch if no updates for 15s
+    const heartbeat = setInterval(() => {
+      const now = Date.now();
+      if (lastLocationTime.current !== 0 && now - lastLocationTime.current > 15000) {
+        console.warn("GPS Heartbeat lost - restarting sensor engine");
+        startTracking();
+      }
+    }, 5000);
     window.addEventListener('deviceorientation', handleOrientation, true);
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);
     return () => {
-      navigator.geolocation.clearWatch(watchId);
+      clearInterval(heartbeat);
+      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
       window.removeEventListener('deviceorientation', handleOrientation, true);
       window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
     };
-  }, [handleOrientation]);
+  }, [handleOrientation, startTracking]);
   const requestOrientationPermission = async () => {
     const DeviceOrientationEventAny = DeviceOrientationEvent as any;
     if (typeof DeviceOrientationEventAny.requestPermission === 'function') {
       try {
         const response = await DeviceOrientationEventAny.requestPermission();
-        if (response === 'granted') {
-          useNavigationStore.getState().setOrientationPermission('granted');
-          return true;
-        } else {
-          useNavigationStore.getState().setOrientationPermission('denied');
-          return false;
-        }
+        setOrientationPermission(response === 'granted' ? 'granted' : 'denied');
+        return response === 'granted';
       } catch (error) {
-        useNavigationStore.getState().setOrientationPermission('denied');
+        setOrientationPermission('denied');
         return false;
       }
     } else {
-      useNavigationStore.getState().setOrientationPermission('granted');
+      setOrientationPermission('granted');
       return true;
     }
   };
