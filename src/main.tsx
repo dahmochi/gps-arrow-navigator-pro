@@ -13,23 +13,22 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { convex } from '@/lib/convex';
 import '@/index.css'
-import { AppLayout } from '@/components/layout/AppLayout'
+import { TopTabbedLayout } from '@/components/layout/TopTabbedLayout'
 import { HomePage } from '@/pages/HomePage'
-import { AboutPage } from '@/pages/AboutPage'
-
+import { DestinationsPage } from '@/pages/DestinationsPage'
+import { NavigationPage } from '@/pages/NavigationPage'
 const queryClient = new QueryClient();
-
 const router = createBrowserRouter([
   {
-    element: <AppLayout />,
+    element: <TopTabbedLayout />,
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: "/", element: <HomePage /> },
-      { path: "/about", element: <AboutPage /> },
+      { path: "/destinations", element: <DestinationsPage /> },
+      { path: "/navigation", element: <NavigationPage /> },
     ],
   },
 ]);
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
