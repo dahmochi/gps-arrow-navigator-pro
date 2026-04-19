@@ -2,7 +2,10 @@ import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Home, List, Navigation } from 'lucide-react';
+import { useSensors } from '@/hooks/useSensors';
 export function TopTabbedLayout() {
+  // Start sensors tracking at the root level so it stays active across tabs
+  useSensors();
   const tabs = [
     { name: 'HOME', path: '/', icon: Home },
     { name: 'DESTINATIONS', path: '/destinations', icon: List },
@@ -19,8 +22,8 @@ export function TopTabbedLayout() {
             className={({ isActive }) =>
               cn(
                 "flex-1 flex flex-col items-center justify-center py-4 text-xs font-bold transition-all border-b-4",
-                isActive 
-                  ? "border-[#FF8C00] text-[#FF8C00]" 
+                isActive
+                  ? "border-[#FF8C00] text-[#FF8C00]"
                   : "border-transparent text-muted-foreground hover:text-white"
               )
             }

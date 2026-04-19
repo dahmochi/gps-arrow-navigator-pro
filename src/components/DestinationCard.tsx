@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import { useNavigationStore } from '@/store/useNavigationStore';
-import { useShallow } from 'zustand/react/shallow';
 import { calculateDistance } from '@/lib/geoUtils';
 import { Button } from '@/components/ui/button';
 import { Trash2, Navigation, MapPin } from 'lucide-react';
@@ -10,13 +9,13 @@ interface DestinationCardProps {
   id: string;
 }
 export function DestinationCard({ id }: DestinationCardProps) {
-  const destinations = useNavigationStore(useShallow((s) => s.destinations));
+  const destinations = useNavigationStore((s) => s.destinations);
   const activeDestinationId = useNavigationStore((s) => s.activeDestinationId);
   const curLat = useNavigationStore((s) => s.currentLocation?.latitude);
   const curLon = useNavigationStore((s) => s.currentLocation?.longitude);
   const setActiveDestination = useNavigationStore((s) => s.setActiveDestination);
   const deleteDestination = useNavigationStore((s) => s.deleteDestination);
-  const destination = useMemo(() =>
+  const destination = useMemo(() => 
     destinations.find(d => d.id === id),
     [destinations, id]
   );
@@ -34,24 +33,24 @@ export function DestinationCard({ id }: DestinationCardProps) {
     }
   };
   return (
-    <div
+    <div 
       className={cn(
         "relative bg-white/5 border rounded-2xl p-4 transition-all duration-300",
-        isActive ? "border-[#FF8C00] shadow-[0_0_15px_rgba(255,140,0,0.15)] bg-white/[0.08]" : "border-white/10"
+        isActive ? "border-[#FF8C00] shadow-[0_0_15px_rgba(255,140,0,0.1)]" : "border-white/10"
       )}
     >
       <div className="flex justify-between items-start mb-4">
         <div className="space-y-1">
-          <h3 className={cn("font-bold text-lg leading-tight truncate max-w-[180px]", isActive ? "text-[#FF8C00]" : "text-white")}>
+          <h3 className="font-bold text-lg leading-tight truncate max-w-[180px]">
             {destination.name}
           </h3>
           <p className="text-muted-foreground text-xs font-mono tabular-nums">
             {destination.latitude.toFixed(5)}, {destination.longitude.toFixed(5)}
           </p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
+        <Button 
+          variant="ghost" 
+          size="icon" 
           onClick={handleDelete}
           className="text-muted-foreground hover:text-destructive transition-colors h-8 w-8"
         >
@@ -61,8 +60,8 @@ export function DestinationCard({ id }: DestinationCardProps) {
       <div className="flex items-center justify-between mt-6">
         <div className="flex items-baseline gap-1">
           <MapPin className="w-3 h-3 text-[#FF8C00] mr-1" />
-          <span className="text-xl font-mono font-bold tabular-nums text-white">
-            {distance !== null
+          <span className="text-xl font-mono font-bold tabular-nums">
+            {distance !== null 
               ? (distance >= 1000 ? (distance / 1000).toFixed(2) : Math.round(distance))
               : '--'}
           </span>
@@ -75,12 +74,12 @@ export function DestinationCard({ id }: DestinationCardProps) {
           disabled={isActive}
           className={cn(
             "rounded-xl font-bold transition-all px-6",
-            isActive
-              ? "bg-white/10 text-muted-foreground cursor-default border border-white/5"
-              : "bg-[#FF8C00] text-black hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(255,140,0,0.3)]"
+            isActive 
+              ? "bg-white/10 text-muted-foreground cursor-default" 
+              : "bg-[#FF8C00] text-black hover:scale-105 active:scale-95 shadow-glow"
           )}
         >
-          {isActive ? 'ACTIVE' : 'SELECT'}
+          {isActive ? 'SELECTED' : 'SELECT'}
           {!isActive && <Navigation className="w-3 h-3 ml-2" />}
         </Button>
       </div>
