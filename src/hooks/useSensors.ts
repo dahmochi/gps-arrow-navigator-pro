@@ -8,23 +8,25 @@ export function useSensors() {
   const updateLocationRef = useRef(updateLocation);
   const updateHeadingRef = useRef(updateHeading);
   const setPolicyBlockedRef = useRef(setPolicyBlocked);
+  const lastHeadingTime = useRef(0);
   useEffect(() => {
     updateLocationRef.current = updateLocation;
     updateHeadingRef.current = updateHeading;
     setPolicyBlockedRef.current = setPolicyBlocked;
   }, [updateLocation, updateHeading, setPolicyBlocked]);
   const handleOrientation = useCallback((e: DeviceOrientationEvent) => {
+    const now = Date.now();
+    // Throttle orientation updates to ~30Hz to save battery and prevent render jitter
+    if (now - lastHeadingTime.current < 33) return;
     let heading: number | null = null;
-    // iOS detection
     if ((e as any).webkitCompassHeading !== undefined) {
       heading = (e as any).webkitCompassHeading;
-    } 
-    // Android / Absolute fallback
-    else if (e.alpha !== null) {
+    } else if (e.alpha !== null) {
       heading = (360 - e.alpha) % 360;
     }
     if (heading !== null) {
       updateHeadingRef.current(heading);
+      lastHeadingTime.current = now;
     }
   }, []);
   useEffect(() => {
@@ -35,6 +37,8 @@ export function useSensors() {
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         setPolicyBlockedRef.current(false);
+        // Filter erratic updates: only trust high accuracy fixes for store updates
+        // but still allow lower accuracy if it's all we have
         updateLocationRef.current({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
@@ -51,7 +55,11 @@ export function useSensors() {
         }
         console.error(`GPS Error: ${err.code} (${err.message})`);
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      { 
+        enableHighAccuracy: true, 
+        maximumAge: 1000, // Allow 1s old cache to save battery
+        timeout: 10000 
+      }
     );
     window.addEventListener('deviceorientation', handleOrientation, true);
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);

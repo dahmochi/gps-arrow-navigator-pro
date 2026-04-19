@@ -1,10 +1,12 @@
 import React from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Home, List, Navigation, Map as MapIcon, MoreVertical, Compass } from 'lucide-react';
 import { useSensors } from '@/hooks/useSensors';
+import { motion, AnimatePresence } from 'framer-motion';
 export function TopTabbedLayout() {
   useSensors();
+  const location = useLocation();
   const tabs = [
     { name: 'HOME', path: '/', icon: Home },
     { name: 'DESTINATIONS', path: '/destinations', icon: List },
@@ -12,7 +14,7 @@ export function TopTabbedLayout() {
     { name: 'MAP', path: '/map', icon: MapIcon },
   ];
   return (
-    <div className="flex flex-col h-screen w-full bg-black text-white overflow-hidden">
+    <div className="flex-1 flex flex-col h-screen w-full bg-black text-white overflow-hidden">
       {/* App Header */}
       <header className="flex items-center justify-between px-4 py-3 bg-black border-b border-white/10 z-50">
         <div className="flex items-center gap-2">
@@ -22,8 +24,8 @@ export function TopTabbedLayout() {
           </h1>
         </div>
         <div className="flex items-center gap-4 text-white/70">
-          <Compass className="w-5 h-5" />
-          <MoreVertical className="w-5 h-5" />
+          <Compass className="w-5 h-5 hover:text-[#FF8C00] transition-colors cursor-pointer" />
+          <MoreVertical className="w-5 h-5 hover:text-[#FF8C00] transition-colors cursor-pointer" />
         </div>
       </header>
       {/* Navigation Tabs */}
@@ -34,23 +36,43 @@ export function TopTabbedLayout() {
             to={tab.path}
             className={({ isActive }) =>
               cn(
-                "flex-1 flex flex-col items-center justify-center py-3 text-[10px] font-black transition-all relative",
+                "flex-1 flex flex-col items-center justify-center py-3 text-[10px] font-black transition-all relative outline-none",
                 isActive
                   ? "text-[#FF8C00]"
                   : "text-muted-foreground hover:text-white"
               )
             }
           >
-            <span className="mb-0.5">{tab.name}</span>
-            {({ isActive }) => isActive && (
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-[#FF8C00] shadow-[0_0_10px_rgba(255,140,0,0.8)]" />
+            {({ isActive }) => (
+              <>
+                <span className="mb-0.5">{tab.name}</span>
+                {isActive && (
+                  <motion.div 
+                    layoutId="activeTabIndicator"
+                    className="absolute bottom-0 left-0 right-0 h-1 bg-[#FF8C00] shadow-[0_0_15px_rgba(255,140,0,0.9)]" 
+                    initial={false}
+                    transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                  />
+                )}
+              </>
             )}
           </NavLink>
         ))}
       </nav>
-      {/* Main Viewport */}
+      {/* Main Viewport with Transitions */}
       <main className="flex-1 overflow-hidden relative flex flex-col bg-black">
-        <Outlet />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={location.pathname}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="flex-1 flex flex-col h-full w-full"
+          >
+            <Outlet />
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );
