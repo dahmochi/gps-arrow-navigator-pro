@@ -19,9 +19,14 @@ export function useSensors() {
     // Throttle orientation updates to ~30Hz to save battery and prevent render jitter
     if (now - lastHeadingTime.current < 33) return;
     let heading: number | null = null;
+    // Check for iOS Compass Heading first
     if ((e as any).webkitCompassHeading !== undefined) {
       heading = (e as any).webkitCompassHeading;
+    } else if ((e as any).absolute === true && e.alpha !== null) {
+      // Use absolute alpha on Android if available
+      heading = (360 - e.alpha) % 360;
     } else if (e.alpha !== null) {
+      // Fallback to relative alpha (calibration might be needed)
       heading = (360 - e.alpha) % 360;
     }
     if (heading !== null) {
@@ -37,8 +42,6 @@ export function useSensors() {
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         setPolicyBlockedRef.current(false);
-        // Filter erratic updates: only trust high accuracy fixes for store updates
-        // but still allow lower accuracy if it's all we have
         updateLocationRef.current({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
@@ -55,18 +58,18 @@ export function useSensors() {
         }
         console.error(`GPS Error: ${err.code} (${err.message})`);
       },
-      { 
-        enableHighAccuracy: true, 
-        maximumAge: 1000, // Allow 1s old cache to save battery
-        timeout: 10000 
+      {
+        enableHighAccuracy: true,
+        maximumAge: 1000, 
+        timeout: 10000
       }
     );
     window.addEventListener('deviceorientation', handleOrientation, true);
     window.addEventListener('deviceorientationabsolute', handleOrientation, true);
     return () => {
       navigator.geolocation.clearWatch(watchId);
-      window.removeEventListener('deviceorientation', handleOrientation);
-      window.removeEventListener('deviceorientationabsolute', handleOrientation);
+      window.removeEventListener('deviceorientation', handleOrientation, true);
+      window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
     };
   }, [handleOrientation]);
   const requestOrientationPermission = async () => {
