@@ -15,17 +15,20 @@ export interface Destination {
   longitude: number;
   timestamp: number;
 }
+export type PermissionState = 'prompt' | 'granted' | 'denied';
 interface NavigationState {
   currentLocation: Location | null;
   deviceHeading: number | null;
   destinations: Destination[];
   activeDestinationId: string | null;
+  orientationPermission: PermissionState;
   // Actions
   updateLocation: (loc: Location) => void;
-  updateHeading: (heading: number) => void;
+  updateHeading: (heading: number | null) => void;
   addDestination: (dest: Omit<Destination, 'id'>) => void;
   deleteDestination: (id: string) => void;
   setActiveDestination: (id: string | null) => void;
+  setOrientationPermission: (permission: PermissionState) => void;
 }
 export const useNavigationStore = create<NavigationState>()(
   persist(
@@ -34,13 +37,14 @@ export const useNavigationStore = create<NavigationState>()(
       deviceHeading: null,
       destinations: [],
       activeDestinationId: null,
+      orientationPermission: 'prompt',
       updateLocation: (currentLocation) => set({ currentLocation }),
       updateHeading: (deviceHeading) => set({ deviceHeading }),
       addDestination: (dest) => set((state) => {
         const newDest = { ...dest, id: crypto.randomUUID() };
-        return { 
+        return {
           destinations: [newDest, ...state.destinations],
-          activeDestinationId: newDest.id 
+          activeDestinationId: newDest.id
         };
       }),
       deleteDestination: (id) => set((state) => ({
@@ -48,10 +52,14 @@ export const useNavigationStore = create<NavigationState>()(
         activeDestinationId: state.activeDestinationId === id ? null : state.activeDestinationId
       })),
       setActiveDestination: (activeDestinationId) => set({ activeDestinationId }),
+      setOrientationPermission: (orientationPermission) => set({ orientationPermission }),
     }),
     {
-      name: 'gps-navigator-storage',
-      partialize: (state) => ({ destinations: state.destinations }),
+      name: 'gps-navigator-storage-v2',
+      partialize: (state) => ({ 
+        destinations: state.destinations, 
+        orientationPermission: state.orientationPermission 
+      }),
     }
   )
 );
