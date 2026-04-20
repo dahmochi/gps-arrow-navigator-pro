@@ -1,6 +1,6 @@
 # GPS Arrow Navigator
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dahmochi/gps-arrow-navigator-pro)
 
 A full-stack web application for GPS arrow navigation, built with modern web technologies. Features user authentication, file management, and a responsive UI with dark mode support.
 
@@ -124,7 +124,7 @@ Deploy to Cloudflare Workers/Pages in minutes:
    bunx wrangler secret put ANDROMO_SMTP_API_KEY
    ```
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/dahmochi/gps-arrow-navigator-pro)
 
 ### Production Notes
 
